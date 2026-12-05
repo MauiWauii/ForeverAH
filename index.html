@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ForeverAH</title>
+<style>
+:root{--bg:#fcfcfb;--card:#fff;--text:#0b0b0b;--sub:#52514e;--muted:#898781;--border:rgba(11,11,11,.12);--grid:#e1e0d9;--blue:#2a78d6;--hover:#f1efe8}
+@media (prefers-color-scheme:dark){:root{--bg:#151515;--card:#1e1e1d;--text:#f0efec;--sub:#c3c2b7;--muted:#898781;--border:rgba(255,255,255,.12);--grid:#2c2c2a;--blue:#3987e5;--hover:#2a2a28}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:20px;font-weight:500;margin:0 0 4px}
+.sub{font-size:12px;color:var(--muted);margin:0 0 16px}
+.search{position:relative}
+#q{width:100%;padding:12px 14px;font-size:16px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);outline:none}
+#q:focus{border-color:var(--blue)}
+#res{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--border);border-radius:10px;max-height:360px;overflow:auto;z-index:5;display:none}
+#res div{padding:8px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:12px}
+#res div.on,#res div:hover{background:var(--hover)}
+#res small{color:var(--muted);white-space:nowrap}
+#overview{margin-top:28px}
+#overview h2,.back{font-size:15px;font-weight:500;margin:0 0 12px;color:var(--sub)}
+.back{background:none;border:none;padding:0;cursor:pointer;font:inherit;font-size:14px}
+.back:hover{color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.tile:hover{border-color:var(--blue)}
+.tile .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .pr{display:flex;justify-content:space-between;align-items:baseline;margin-top:2px}
+.tile .pr b{font-weight:500;font-size:18px;font-variant-numeric:tabular-nums}
+.tile .pr small,.tile .rg{font-size:12px;color:var(--muted)}
+.tile canvas{display:block;width:100%;height:40px;margin-top:6px}
+.empty{color:var(--muted);font-size:14px}
+.movers{background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:28px}
+.mv{display:grid;grid-template-columns:24px minmax(0,1fr) 90px 80px 90px;align-items:center;gap:12px;padding:9px 14px;border-top:1px solid var(--border);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;color:inherit;text-align:left}
+.mv:first-child{border-top:0}
+.mv:hover{background:var(--hover)}
+.mv .rk{color:var(--muted);font-size:13px}
+.mv .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv .pr{text-align:right;font-variant-numeric:tabular-nums}
+.mv .pc{text-align:right;font-weight:500;color:#0ca30c;font-variant-numeric:tabular-nums}
+.mv canvas{width:90px;height:26px}
+.mhint{font-size:12px;color:var(--muted);margin:-4px 0 10px}
+@media (max-width:600px){.mv{grid-template-columns:20px minmax(0,1fr) auto auto;gap:10px}.mv canvas{display:none}}
+.heats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:24px;margin-top:28px}
+.heats h3{font-size:14px;font-weight:500;margin:0 0 8px;color:var(--sub)}
+.hm{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:2px;font-size:11px;color:var(--muted)}
+.hm div{height:20px;border-radius:3px;display:flex;align-items:center}
+.hm .c{border:1px dashed var(--grid)}
+.hm .hd{justify-content:flex-start;height:16px}
+.hscale{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-top:6px}
+.hscale span.g{flex:0 0 90px;height:8px;border-radius:4px}
+.seg button{border:1px solid var(--border);background:var(--card);color:var(--sub);border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer}
+.seg button:hover{background:var(--hover)}
+.seg button.on{border-color:var(--blue);color:var(--blue)}
+#view{margin-top:28px;display:none}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.head h2{font-size:18px;font-weight:500;margin:0}
+.head a{color:var(--muted);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.card span{display:block;font-size:12px;color:var(--muted)}
+.card b{font-weight:500;font-size:20px;font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--sub)}
+.legend i{display:inline-block;width:14px;vertical-align:middle;margin-right:4px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.chart{position:relative;height:380px}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.err{padding:16px;border:1px solid var(--border);border-radius:10px;color:var(--sub)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:0 0 18px}
+.tabs a{padding:8px 14px;color:var(--sub);text-decoration:none;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a:hover{color:var(--text)}
+.tabs a.on{color:var(--blue);border-bottom-color:var(--blue)}
+#pf{display:none}
+.guide{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:4px 16px;margin-bottom:16px}
+.guide summary{cursor:pointer;padding:8px 0;font-weight:500}
+.guide ol{margin:4px 0 12px;padding-left:20px}
+.guide li{margin:6px 0}
+.guide code{background:var(--hover);padding:1px 5px;border-radius:4px;font-size:13px;word-break:break-all}
+.drop{display:block;border:2px dashed var(--border);border-radius:10px;padding:22px 16px;text-align:center;color:var(--sub);margin-bottom:16px;cursor:pointer}
+.drop.over,.drop:hover{border-color:var(--blue);color:var(--blue)}
+.drop input{display:none}
+.pfbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px}
+.pfbar select,.lnk{font:inherit;font-size:13px;color:var(--sub);background:var(--card);border:1px solid var(--border);border-radius:8px;padding:4px 8px}
+.lnk{cursor:pointer}.lnk:hover{color:var(--blue)}
+.tbl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;font-variant-numeric:tabular-nums;margin-bottom:8px}
+.tbl th{font-weight:500;font-size:12px;color:var(--muted);text-align:right;padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl td{text-align:right;padding:7px 12px;border-top:1px solid var(--border);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left;white-space:normal}
+.tbl tbody tr{cursor:pointer}.tbl tbody tr:hover{background:var(--hover)}
+.tbl small{color:var(--muted)}
+.pos{color:#0ca30c}.neg{color:#d03b3b}
+@media (max-width:600px){.tbl .hm6{display:none}.tbl th,.tbl td{padding:7px 8px}}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dot{display:none;width:7px;height:7px;border-radius:50%;background:#d03b3b;margin-left:6px;vertical-align:middle}
+.dot.on{display:inline-block}
+.pn{position:absolute;right:16px;top:58px;width:min(420px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;z-index:20;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+main{position:relative}
+.pnhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.pn h4{margin:12px 0 4px;font-size:13px;font-weight:500}.pn h4 small{color:var(--muted);font-weight:400}
+.pn ul{margin:0;padding-left:18px;font-size:13px;color:var(--sub)}.pn li{margin:3px 0}
+.sub.warn{color:#d03b3b}
+#calc{display:none}
+.sh{font-size:15px;font-weight:500;margin:0 0 6px;color:var(--sub)}
+#overview h2{margin-top:4px}
+.links{display:flex;gap:10px;align-items:center}
+.alarm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--sub);margin:-4px 0 12px}
+.alarm input{width:70px;font:inherit;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text)}
+.tip{font-size:13px;color:var(--sub);margin:-6px 0 14px}
+.mv.hit{background:rgba(12,163,12,.08)}
+.mv .pc.neg{color:#d03b3b}
+.badge{display:inline-block;font-size:11px;padding:0 6px;border-radius:8px;background:rgba(12,163,12,.15);color:#0ca30c;margin-left:6px;vertical-align:middle}
+.mini{position:relative;height:180px;margin:4px 0 8px}
+details.rc{background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:8px}
+details.rc summary{cursor:pointer;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;font-variant-numeric:tabular-nums}
+details.rc .in{padding:0 14px 10px;font-size:13px;color:var(--sub)}
+details.rc table{width:100%;border-collapse:collapse}details.rc td{padding:3px 0;text-align:right}details.rc td:first-child{text-align:left}
+.q0{color:#9d9d9d}.q1{color:var(--text)}.q2{color:#1eaa1e}.q3{color:#3d8fe0}.q4{color:#a335ee}.q5{color:#ff8000}
+</style>
+</head>
+<body>
+<main>
+<div class="topbar"><h1>ForeverAH · Normal-Horde</h1><button class="lnk" id="pn-btn">Patch notes<i class="dot" id="pn-dot"></i></button></div>
+<div class="pn" id="pn" hidden><div class="pnhead"><b>Patch notes</b><button class="back" id="pn-x">Luk ✕</button></div><div id="pn-body"></div></div>
+<p class="sub" id="built"></p>
+<nav class="tabs" id="tabs"><a href="#" data-t="prices" class="on">Priser</a><a href="#portefolje" data-t="pf">Min portefølje</a><a href="#beregnere" data-t="calc">Beregnere</a></nav>
+<section id="calc">
+  <h2 class="sh">Waylaid Crates: billigste Merchant's Favor</h2>
+  <p class="mhint">Pris for tom crate plus det billigste fyld lige nu, divideret med den favor du får. Laveste udbud bruges, regionspris hvis intet opslag (*). Favor for hvide Expert- og Artisan-crates er et skøn (≈).</p>
+  <div id="crates"></div>
+  <h2 class="sh" style="margin-top:28px">Crafting: kan det betale sig?</h2>
+  <p class="mhint">Materialer til laveste udbud (vendorpris hvis billigere) mod salgspris efter 5 % AH cut. Opskrifter fra Wowheads BiS-guides til Forever.</p>
+  <div id="crafts"></div>
+</section>
+<section id="pf">
+  <details class="guide" id="pf-guide" open>
+    <summary>Sådan importerer du dine TSM-data</summary>
+    <ol>
+      <li><b>Gem dine data i spillet.</b> TSM skriver først til filen, når du logger ud eller skriver <code>/reload</code>. Gør det lige efter dine handler, så de kommer med.</li>
+      <li><b>Find filen <code>TradeSkillMaster.lua</code>.</b> Den ligger i<br><code>World of Warcraft\_forever_\WTF\Account\<i>DIT KONTONAVN</i>\SavedVariables\TradeSkillMaster.lua</code><br>Standardplaceringen er <code>C:\Program Files (x86)\World of Warcraft\…</code>. Kopiér <code>%ProgramFiles(x86)%\World of Warcraft\_forever_\WTF\Account</code> ind i adresselinjen i Stifinder for at komme hurtigt derhen. Tag filen direkte i <code>SavedVariables</code>, ikke dem inde i realm- eller karaktermapperne.</li>
+      <li><b>Træk filen ned i feltet herunder</b>, eller klik på feltet og vælg den.</li>
+      <li>Gentag, når du vil opdatere. Siden husker den seneste import i din browser.</li>
+    </ol>
+    <p class="note" style="margin:0 0 12px">Filen bliver kun læst i din egen browser og sendes ingen steder hen. Den indeholder dine handler, karakternavne og guld. Kun TSM's egne data bruges: køb og salg fra Accounting og beholdning fra tasker, bank, post og AH.</p>
+  </details>
+  <label class="drop" id="pf-drop"><input type="file" id="pf-file" accept=".lua"><span id="pf-drop-t">Træk <b>TradeSkillMaster.lua</b> herned, eller klik for at vælge filen</span></label>
+  <div id="pf-out"></div>
+</section>
+<div class="search">
+  <input id="q" placeholder="Søg efter vare eller item-id…" autocomplete="off" autofocus>
+  <div id="res"></div>
+</div>
+<section id="overview">
+  <div id="watch-box" style="display:none"><h2>Mine prisalarmer</h2><p class="mhint">Sæt en alarm på en vares side. Varer under din målpris er markeret med grønt.</p><div class="movers" id="watch"></div></div>
+  <h2>Senest søgte</h2>
+  <div class="grid" id="ov"></div>
+  <h2 style="margin-top:28px">Raid-forberedelse</h2>
+  <p class="mhint">Consumables og urter til de første raids (9. december). Ændringen er de seneste 7 dage: laveste af pris nu og medianen det seneste døgn mod medianen for 6–8 dage siden.</p>
+  <div class="movers" id="raid"></div>
+</section>
+
+<section id="view">
+  <button class="back" id="back">← Overblik</button>
+  <div class="head"><h2 id="name"></h2><span class="links"><button class="lnk" id="share">Kopiér link</button><a id="wh" target="_blank" rel="noopener">Wowhead</a></span></div>
+  <div class="alarm"><label>Prisalarm: giv besked når laveste udbud er under <input id="al-in" inputmode="decimal" placeholder="fx 1,5"> g</label><button class="lnk" id="al-set">Gem</button><button class="lnk" id="al-del" style="display:none">Fjern</button><span id="al-st" class="note" style="margin:0"></span></div>
+  <div class="cards">
+    <div class="card"><span>Laveste udbud nu</span><b id="m-now">–</b></div>
+    <div class="card"><span>Regionspris</span><b id="m-reg">–</b></div>
+    <div class="card" title="24 t og 7 d: samme beregning som vinderlisten. 3 d og Alt: median i periodens første døgn mod den laveste af pris nu og medianen i sidste døgn."><span>Ændring i perioden</span><b id="m-chg">–</b></div>
+    <div class="card"><span>Opslag på AH</span><b id="m-n">–</b></div>
+    <div class="card"><span>Solgt/dag (region)</span><b id="m-sold">–</b></div>
+    <div class="card" title="Typisk forskel mellem dagens højeste og laveste pris i forhold til dagens median (median over de seneste 7 dage). Højt udsving = gode muligheder for at købe billigt og sælge dyrt samme dag."><span>Dagligt udsving</span><b id="m-vol">–</b></div>
+  </div>
+  <p class="tip" id="besttime"></p>
+  <div class="bar">
+    <div class="legend"><span><i style="border-top:2px solid var(--blue)"></i>Laveste udbud</span><span><i style="border-top:2px dashed var(--muted)"></i>Regionspris</span><span id="lg-tr" style="display:none"><b style="color:#e08a1e">▲</b> Dine køb <b style="color:#0ca30c">▼</b> Dine salg</span></div>
+    <div class="seg" id="range">
+      <button data-d="1">24 t</button><button data-d="3">3 d</button><button data-d="7">7 d</button><button data-d="0" class="on">Alt</button>
+      <button id="log">Log-skala</button>
+    </div>
+  </div>
+  <div class="chart"><canvas id="c"></canvas></div>
+  <div class="note" id="note"></div>
+  <div class="heats">
+    <div><h3>Laveste udbud efter ugedag og time</h3><div class="hm" id="hp"></div><div class="hscale" id="hp-s"></div></div>
+    <div id="hq-box"><h3>Antal opslag efter ugedag og time</h3><div class="hm" id="hq"></div><div class="hscale" id="hq-s"></div></div>
+  </div>
+  <div class="note">Gennemsnit af alle snapshots i dansk tid. Grå felter = ingen data endnu (PC eller TSM-app slukket).</div>
+</section>
+</main>
+<script src="prisgraf_data.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let sel=-1,cur=null,days=0,logScale=false,chart=null;
+
+if(!window.PG){document.querySelector('main').innerHTML='<div class="err">Kunne ikke finde prisgraf_data.js. Den skal ligge i samme mappe som denne fil (bygges af tsm_snapshot.py).</div>';throw 0}
+const TS=PG.ts, IT=PG.items;
+const index=Object.entries(IT).map(([id,v])=>[+id,v[0],v[1],v[0].toLowerCase()]);
+const local=s=>new Date(s.replace(' ','T')+':00Z');
+const fmtT=s=>local(s).toLocaleString('da-DK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+{const age=(Date.now()-local(TS[TS.length-1]).getTime())/36e5;
+ $('built').textContent=`Data til og med ${fmtT(TS[TS.length-1])} · ${index.length.toLocaleString('da-DK')} varer · `+(location.protocol==='file:'?'nyeste priser: kør "Opdater priser.bat" i samme mappe':'opdateres automatisk ca. hver time')
+  +(age>=3?` · ⚠ ingen nye priser i ${age<48?Math.floor(age)+' timer':Math.floor(age/24)+' dage'} (PC'en med TSM-appen er nok slukket)`:'');
+ if(age>=3)$('built').classList.add('warn')}
+
+/* ---------- Patch notes ---------- */
+const NOTES=[
+ {v:'2026-12-02c',d:'2. dec.',t:'Ryddeligere overblik',i:['Top 5 vindere og "Billigere end regionen" er fjernet fra overblikket.','Raid-forberedelse står nu nederst under senest søgte.']},
+ {v:'2026-12-02b',d:'2. dec.',t:'Alarmer, beregnere og mere',i:[
+  'Prisalarmer: sæt en målpris på en vare. Overblikket viser dine alarmer, og varer under målet lyser grønt.',
+  'Varesiden viser det typiske bedste tidspunkt at købe og sælge, ud fra prisens døgnrytme.',
+  'Nyt kort på varesiden: dagligt udsving i procent.',
+  'Overblikket har fået "Raid-forberedelse" med consumables og urter.',
+  'Ny fane "Beregnere": billigste Merchant\'s Favor via Waylaid Crates og crafting-profit på BiS-crafts.',
+  'Porteføljen gemmer værdien over tid og viser en graf. Varer der koster mindst 25 % over ugens median, får mærket "Sælg?".',
+  'Dine egne køb og salg vises som trekanter på prisgrafen, når du har importeret din TSM-fil.',
+  '"Kopiér link" på varesiden deler varen med den valgte periode.',
+  'Overskriften advarer, hvis der ikke er kommet nye priser i 3 timer eller mere.']},
+ {v:'2026-12-02a',d:'2. dec.',t:'Min portefølje',i:['Ny fane: importér din TradeSkillMaster.lua og se beholdning, købspris og urealiseret gevinst efter 5 % AH cut.']},
+ {v:'2026-11-21',d:'21. nov.',t:'ForeverAH',i:['Siden hedder nu ForeverAH og deles på GitHub Pages.','Mini-graferne på overblikket viser nu varens faktiske graf.']},
+ {v:'2026-11-20',d:'20. nov.',t:'Første version',i:['Søgning, prisgraf og heatmaps.','Top 5/20 vindere for 24 timer og 7 dage. Senest søgte varer.']}];
+$('pn-body').innerHTML=NOTES.map(n=>`<h4>${n.t} <small>${n.d}</small></h4><ul>${n.i.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('');
+if(store.get('pnSeen','')!==NOTES[0].v)$('pn-dot').classList.add('on');
+$('pn-btn').onclick=()=>{const p=$('pn');p.hidden=!p.hidden;if(!p.hidden){store.set('pnSeen',NOTES[0].v);$('pn-dot').classList.remove('on')}};
+$('pn-x').onclick=()=>$('pn').hidden=true;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('pn').hidden=true});
+
+function money(c){
+  if(c==null) return '–';
+  if(c>=10000) return (c/10000).toLocaleString('da-DK',{maximumFractionDigits:c>=1e6?0:2})+'g';
+  if(c>=100) return (c/100).toLocaleString('da-DK',{maximumFractionDigits:2})+'s';
+  return c+'c';
+}
+const unitFor=max=>max>=10000?['g',10000]:max>=100?['s',100]:['c',1];
+function expand(cp,from,zeroNull){
+  const out=[];let v=null,k=0;
+  for(let t=from;t<TS.length;t++){while(k<cp.length&&cp[k]<=t){v=cp[k+1];k+=2}out.push(zeroNull&&v===0?null:v)}
+  return out;
+}
+function lastMin(id){const m=IT[id][2];const v=m[m.length-1];return v||null}
+
+function search(q){
+  q=q.trim().toLowerCase(); if(!q) return [];
+  const isNum=/^\d+$/.test(q), out=[];
+  for(const it of index){
+    let s=-1;
+    if(isNum&&String(it[0])===q) s=0;
+    else if(it[3].startsWith(q)) s=1;
+    else if(it[3].includes(' '+q)) s=2;
+    else if(it[3].includes(q)) s=3;
+    if(s>=0) out.push([s,IT[it[0]][4],it]);
+  }
+  out.sort((a,b)=>a[0]-b[0]||b[1]-a[1]);
+  return out.slice(0,40).map(x=>x[2]);
+}
+function renderRes(list){
+  const r=$('res'),q=$('q').value.trim(); sel=-1;
+  if(!list.length){r.innerHTML=q?'<div><small>Ingen varer fundet</small></div>':'';r.style.display=q?'block':'none';return}
+  r.innerHTML=list.map(it=>`<div data-id="${it[0]}"><span class="q${it[2]??1}">${it[1]||'Item '+it[0]}</span><small>${money(lastMin(it[0]))} · ${IT[it[0]][4]} opslag</small></div>`).join('');
+  r.style.display='block';
+}
+$('q').addEventListener('input',e=>renderRes(search(e.target.value)));
+$('q').addEventListener('keydown',e=>{
+  const rows=[...$('res').querySelectorAll('div[data-id]')];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!rows.length)return;sel=(sel+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length;rows.forEach((d,i)=>d.classList.toggle('on',i===sel));rows[sel].scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'){const d=rows[sel<0?0:sel];if(d)open(+d.dataset.id)}
+  else if(e.key==='Escape'){$('res').style.display='none'}
+});
+$('res').addEventListener('click',e=>{const d=e.target.closest('div[data-id]');if(d)open(+d.dataset.id)});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('res').style.display='none'});
+
+function series(id){
+  const v=IT[id], from=v[2][0];
+  return {from, mins:expand(v[2],from,true), reg:expand(v[3],from,false)};
+}
+function valueAt(s,hoursAgo){
+  const end=local(TS[TS.length-1]).getTime()-hoursAgo*36e5;
+  for(let i=s.mins.length-1;i>=0;i--){if(local(TS[s.from+i]).getTime()<=end&&s.mins[i]!=null)return s.mins[i]}
+  return null;
+}
+// Mini-udgave af varesidens graf: y-akse fra 0, udfyldt laveste udbud, stiplet regionspris, brud ved manglende opslag
+function spark(cv,vals,reg){
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  cv.width=w*dpr;cv.height=h*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+  if(vals.filter(v=>v!=null).length<2)return;
+  const css=getComputedStyle(document.documentElement),blue=css.getPropertyValue('--blue').trim(),muted=css.getPropertyValue('--muted').trim();
+  const hi=Math.max(1,...vals.filter(v=>v!=null),...(reg||[]).filter(v=>v!=null))*1.08;
+  const X=i=>i/Math.max(1,vals.length-1)*(w-2)+1,Y=v=>h-1-v/hi*(h-2);
+  // del kurven op i sammenhængende stykker (null = intet opslag)
+  const segs=[];let cur=[];vals.forEach((v,i)=>{if(v==null){if(cur.length)segs.push(cur);cur=[]}else cur.push([X(i),Y(v)])});if(cur.length)segs.push(cur);
+  c.fillStyle=blue+'26';
+  segs.forEach(s=>{if(s.length<2)return;c.beginPath();c.moveTo(s[0][0],h);s.forEach(p=>c.lineTo(p[0],p[1]));c.lineTo(s[s.length-1][0],h);c.closePath();c.fill()});
+  c.strokeStyle=blue;c.lineWidth=1.5;c.lineJoin='round';
+  segs.forEach(s=>{c.beginPath();s.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke()});
+  if(reg){c.strokeStyle=muted;c.lineWidth=1;c.setLineDash([4,3]);c.beginPath();let on=false;
+    reg.forEach((v,i)=>{if(v==null){on=false;return}on?c.lineTo(X(i),Y(v)):c.moveTo(X(i),Y(v));on=true});c.stroke();c.setLineDash([])}
+}
+function renderOverview(){
+  const rec=store.get('recent',[]).filter(r=>IT[r[0]]);
+  if(!rec.length){$('ov').innerHTML='<p class="empty">Søg efter en vare ovenfor. Dine senest søgte varer vises her.</p>';return}
+  const end=local(TS[TS.length-1]).getTime();
+  $('ov').innerHTML=rec.map(([id])=>{
+    const v=IT[id],s=series(id),now=s.mins[s.mins.length-1],ago=valueAt(s,24),reg=v[3].length?v[3][v[3].length-1]:null;
+    let chg='';if(now&&ago){const p=(now/ago-1)*100;chg=`<small style="color:${p>0?'#0ca30c':p<0?'#d03b3b':'var(--muted)'}">${p>0?'+':''}${p.toFixed(0)} % / 24 t</small>`}
+    return `<button class="tile" data-id="${id}"><div class="nm q${v[1]??1}">${v[0]||'Item '+id}</div>
+      <div class="pr"><b>${now?money(now):'Ingen opslag'}</b>${chg}</div>
+      <div class="rg">Region ${money(reg)} · ${v[4]} opslag</div><canvas></canvas></button>`;
+  }).join('');
+  [...$('ov').querySelectorAll('.tile')].forEach(t=>{
+    const s=series(+t.dataset.id),idx=[...s.mins.keys()].filter(i=>local(TS[s.from+i]).getTime()>=end-7*864e5);
+    spark(t.querySelector('canvas'),idx.map(i=>s.mins[i]),idx.map(i=>s.reg[i]));
+  });
+}
+$('ov').addEventListener('click',e=>{const b=e.target.closest('.tile');if(b)open(+b.dataset.id)});
+
+const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const PERIODS={
+  1:{label:'24 timer',now:6,then:[16,32],spark:2,hint:'Laveste udbud nu og medianen de seneste 6 timer (den laveste af de to) mod medianen for 16–32 timer siden.'},
+  7:{label:'7 dage',now:24,then:[144,192],spark:9,hint:'Laveste udbud nu og medianen det seneste døgn (den laveste af de to) mod medianen for 6–8 dage siden.'}};
+// Fælles ændringsberegning for vinderlisten og varesiden:
+// laveste af (pris nu, median i slutvinduet) mod medianen i startvinduet. Fjerner spikes der er overstået.
+let TMS=null;
+function moverPct(s,p){
+  const P=PERIODS[p]; if(!TMS) TMS=TS.map(t=>local(t).getTime());
+  const end=TMS[TMS.length-1],now=[],then=[];
+  s.mins.forEach((m,i)=>{if(m==null)return;const age=(end-TMS[s.from+i])/36e5;if(age<=P.now)now.push(m);else if(age>=P.then[0]&&age<=P.then[1])then.push(m)});
+  const a=median(now),b=median(then),last=s.mins[s.mins.length-1];
+  return a&&b&&last?{pct:(Math.min(a,last)/b-1)*100,last}:null;
+}
+let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(!cur)renderOverview()},200)});
+function showOverview(){
+  cur=null;history.replaceState(null,'',location.pathname);setTab('prices');
+  $('view').style.display='none';$('overview').style.display='block';renderWatch();renderOverview();renderRaid();
+}
+function setTab(t){
+  [...$('tabs').children].forEach(a=>a.classList.toggle('on',a.dataset.t===t));
+  $('pf').style.display=t==='pf'?'block':'none';
+  $('calc').style.display=t==='calc'?'block':'none';
+  document.querySelector('.search').style.display=t==='prices'?'':'none';
+  if(t!=='prices'){$('overview').style.display='none';$('view').style.display='none'}
+}
+function showTab(t){
+  if(t==='prices')return showOverview();
+  cur=null;history.replaceState(null,'',t==='pf'?'#portefolje':'#beregnere');setTab(t);t==='pf'?renderPf():renderCalc();
+}
+$('tabs').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();showTab(a.dataset.t)});
+
+/* ---------- Overblik: lister ---------- */
+// fælles række: navn, pris, ændring/ekstra, klik åbner varen
+function rows(el,list,empty){
+  $(el).innerHTML=list.length?list.map((r,i)=>`<button class="mv${r.hit?' hit':''}" data-id="${r.id}" style="grid-template-columns:24px minmax(0,1fr) auto auto"><span class="rk">${r.rk??i+1}</span><span class="nm q${IT[r.id][1]??1}">${IT[r.id][0]||'Item '+r.id}${r.badge?`<span class="badge">${r.badge}</span>`:''}</span><span class="pr">${r.a}</span><span class="pc ${r.cls||''}" style="min-width:70px">${r.b}</span></button>`).join('')
+    :`<p class="empty" style="padding:12px 14px;margin:0">${empty}</p>`;
+}
+['watch','raid'].forEach(el=>$(el).addEventListener('click',e=>{const b=e.target.closest('.mv[data-id]');if(b)open(+b.dataset.id)}));
+let WATCH=store.get('watch',{});
+function renderWatch(){
+  const ids=Object.keys(WATCH).filter(id=>IT[id]);$('watch-box').style.display=ids.length?'':'none';if(!ids.length)return;
+  const list=ids.map(id=>{const now=lastMin(id),t=WATCH[id],hit=now&&now<=t;
+    return {id:+id,hit,rk:hit?'✓':'·',a:now?money(now):'Intet opslag',b:'mål '+money(t),cls:hit?'':'neg',sort:now?now/t:9}}).sort((x,y)=>x.sort-y.sort);
+  rows('watch',list.map(r=>({...r,cls:r.hit?'':''})),'');
+}
+const RAID=[13446,13444,5634,13457,13459,13461,3387,13452,9206,13454,13510,13512,13511,13513,12404,12643,14530,7068,13468,13463,13465,13466,13467,13464,8846];
+function renderRaid(){
+  const list=RAID.filter(id=>IT[id]).map(id=>{const s=series(id),r=moverPct(s,7),now=lastMin(id);
+    return {id,a:now?money(now):'Intet opslag',b:r?(r.pct>0?'+':'')+r.pct.toFixed(0)+' %':'–',cls:r&&r.pct<0?'neg':''}});
+  rows('raid',list,'');
+}
+
+/* ---------- Beregnere ---------- */
+const CRATES=[[248682,[[20,"Peacebloom",2447],[20,"Silverleaf",765],[10,"Earthroot",2449],[10,"Mageroyal",785],[10,"Briarthorn",2450]]],[248683,[[20,"Copper Ore",2770],[20,"Tin Ore",2771]]],[248684,[[40,"Linen Cloth",2589],[20,"Light Leather",2318]]],[248685,[[20,"Strange Dust",10940],[4,"Greater Magic Essence",10939],[6,"Small Glimmering Shard",10978],[2,"Large Glimmering Shard",11084]]],[248686,[[10,"Stranglekelp",3820],[10,"Bruiseweed",2453],[10,"Wild Steelbloom",3355],[10,"Grave Moss",3369],[10,"Kingsblood",3356]]],[248687,[[10,"Silver Ore",2775],[20,"Iron Ore",2772]]],[248688,[[20,"Wool Cloth",2592],[40,"Silk Cloth",4306],[20,"Medium Leather",2319]]],[248689,[[20,"Soul Dust",11083],[4,"Greater Astral Essence",11082],[6,"Small Glowing Shard",11138],[2,"Large Glowing Shard",11139]]],[248690,[[20,"Liferoot",3357],[10,"Fadeleaf",3818],[10,"Goldthorn",3821],[10,"Khadgar's Whisker",3358]]],[248691,[[10,"Wintersbite",3819],[10,"Firebloom",4625],[20,"Purple Lotus",8831],[10,"Arthas' Tears",8836]]],[248692,[[10,"Gold Ore",2776],[20,"Mithril Ore",3858]]],[248693,[[40,"Mageweave Cloth",4338],[20,"Heavy Leather",4234]]],[248694,[[20,"Vision Dust",11137],[4,"Greater Mystic Essence",11135],[6,"Small Radiant Shard",11177],[2,"Large Radiant Shard",11178]]],[248695,[[10,"Golden Sansam",13464],[20,"Sungrass",8838],[10,"Blindweed",8839],[10,"Ghost Mushroom",8845],[10,"Gromsblood",8846]]],[248696,[[20,"Dreamfoil",13463],[20,"Mountain Silversage",13465],[20,"Plaguebloom",13466],[20,"Icecap",13467]]],[248697,[[10,"Truesilver Ore",7911],[20,"Thorium Ore",10620],[20,"Dark Iron Ore",11370]]],[248698,[[40,"Runecloth",14047],[20,"Thick Leather",4304],[20,"Rugged Leather",8170]]],[248699,[[20,"Dream Dust",11176],[4,"Greater Nether Essence",11175],[6,"Small Brilliant Shard",14343],[2,"Large Brilliant Shard",14344]]],[248702,[[2,"Cured Light Hide",4231],[20,"Bolt of Linen Cloth",2996]]],[248703,[[20,"Copper Bar",2840],[20,"Tin Bar",3576],[10,"Bronze Bar",2841]]],[248704,[[16,"Handful of Copper Bolts",4359],[16,"Copper Tube",4361],[4,"Copper Modulator",4363]]],[248705,[[6,"Bolt of Woolen Cloth",2997],[10,"Bolt of Silk Cloth",4305],[2,"Cured Medium Hide",4233]]],[248706,[[10,"Silver Bar",2842],[20,"Iron Bar",3575]]],[248707,[[8,"Bronze Tube",4371],[7,"Whirring Bronze Gizmo",4375],[4,"Bronze Framework",4382],[45,"Gold Power Core",10558]]],[248708,[[8,"Bolt of Mageweave",4339],[2,"Cured Heavy Hide",4236]]],[248709,[[20,"Mithril Bar",3860],[15,"Steel Bar",3859],[10,"Gold Bar",3577]]],[248710,[[8,"Iron Strut",4387],[5,"Mithril Tube",10559],[12,"Unstable Trigger",10560],[5,"Mithril Casing",10561]]],[248711,[[8,"Bolt of Runecloth",14048],[2,"Cured Thick Hide",8172]]],[248712,[[2,"Dark Iron Bar",11371],[10,"Truesilver Bar",6037],[20,"Thorium Bar",12359]]],[248713,[[5,"Thorium Widget",15994],[5,"Truesilver Transformer",18631],[2,"Thorium Tube",16000]]]];
+const VENDOR={14341:5000}; // Rune Thread sælges af vendor for 50s
+// favor pr. crate: grønne (q2) og hvide (q1). Hvide Expert/Artisan er skøn.
+const FAVOR={Apprentice:[5,10],Journeyman:[10,20],Expert:[15,30],Artisan:[20,40]},FAVOR_EST={Expert:1,Artisan:1};
+function unitPrice(id){const p=nowPrice(id);let c=p?p.p:null,est=p?p.reg:false;if(VENDOR[id]&&(c==null||VENDOR[id]<c)){c=VENDOR[id];est=false}return c==null?null:{c,est}}
+function renderCalc(){
+  const cr=CRATES.map(([cid,opts])=>{
+    const v=IT[cid];if(!v)return null;const tier=/(Apprentice|Journeyman|Expert|Artisan)/.exec(v[0])?.[1],q=v[1]===2?1:0,fav=FAVOR[tier]?.[q];
+    const box=unitPrice(cid);let best=null;
+    const all=opts.map(([n,nm,id])=>{const u=id&&unitPrice(id),c=u?n*u.c:null;const o={n,nm,id,c,est:u&&u.est};if(c!=null&&(!best||c<best.c))best=o;return o});
+    if(!box||!best||!fav)return null;const tot=box.c+best.c;
+    return {cid,name:v[0],q:v[1],fav,est:q===0&&FAVOR_EST[tier],box,best,all,tot,per:tot/fav};
+  }).filter(Boolean).sort((a,b)=>a.per-b.per);
+  $('crates').innerHTML=cr.map((c,i)=>`<details class="rc"><summary><span class="q${c.q}">${i+1}. ${c.name.replace('Waylaid Crate: ','')}</span><span>${money(Math.round(c.per))}<small style="color:var(--muted)"> / favor</small></span><span style="color:var(--muted);font-size:13px">${c.est?'≈':''}${c.fav} favor</span></summary>
+    <div class="in"><table><tr><td>Tom crate</td><td>${money(c.box.c)}${c.box.est?'*':''}</td></tr>${c.all.map(o=>`<tr${o===c.best?' style="color:var(--text);font-weight:500"':''}><td>${o.id&&IT[o.id]?`<a href="#${o.id}" class="q${IT[o.id][1]??1}">${o.n} × ${o.nm}</a>`:`${o.n} × ${o.nm}`}${o===c.best?' ← billigst':''}</td><td>${o.c!=null?money(Math.round(o.c))+(o.est?'*':''):'ingen pris'}</td></tr>`).join('')}
+    <tr style="color:var(--text)"><td><b>I alt</b></td><td><b>${money(Math.round(c.tot))}</b></td></tr></table></div></details>`).join('')||'<p class="empty">Ingen crate-priser endnu.</p>';
+  const cf=CRAFTS.map(r=>{const v=IT[r.id];const mats=r.m.map(([id,n])=>{const u=unitPrice(id);return {id,n,c:u?u.c*n:null,est:u&&u.est}});
+    const cost=mats.some(m=>m.c==null)?null:mats.reduce((a,m)=>a+m.c,0),sell=nowPrice(r.id),net=sell?sell.p*CUT:null;
+    return {...r,v,mats,cost,sell,net,profit:cost!=null&&net!=null?net-cost:null}}).sort((a,b)=>(b.profit??-1e12)-(a.profit??-1e12));
+  $('crafts').innerHTML=cf.map(r=>`<details class="rc"><summary><span class="q${r.v?.[1]??1}">${r.v?.[0]||r.name}</span><span class="${r.profit==null?'':sign(r.profit)}">${r.profit==null?'mangler pris':gmoney(r.profit)}</span><span style="color:var(--muted);font-size:13px">${r.prof}</span></summary>
+    <div class="in"><table>${r.mats.map(m=>`<tr><td><a href="#${m.id}" class="q${IT[m.id]?.[1]??1}">${m.n} × ${IT[m.id]?.[0]||'Item '+m.id}</a></td><td>${m.c!=null?money(Math.round(m.c))+(m.est?'*':''):'ingen pris'}</td></tr>`).join('')}
+    <tr style="color:var(--text)"><td><b>Materialer i alt</b></td><td><b>${r.cost!=null?money(Math.round(r.cost)):'–'}</b></td></tr>
+    <tr><td>Salgspris nu${r.sell?.reg?'*':''} → efter 5 % cut</td><td>${r.sell?money(r.sell.p)+' → '+money(Math.round(r.net)):'ingen pris'}</td></tr></table></div></details>`).join('');
+  document.querySelectorAll('#calc a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();open(+a.getAttribute('href').slice(1))});
+}
+const CRAFTS=[
+ {id:252605,name:'Black Dragonscale Helm',prof:'Leatherworking',m:[[8170,20],[15416,40],[12810,12],[15407,4],[249429,10],[14341,2],[248825,20]]},
+ {id:252483,name:'Dawn Armor',prof:'Leatherworking',m:[[12810,6],[12809,10],[7080,20],[249429,10],[15407,4],[14341,10],[248825,20]]},
+ {id:15063,name:'Devilsaur Gauntlets',prof:'Leatherworking',m:[[8170,30],[15417,8],[14341,1]]},
+ {id:15062,name:'Devilsaur Leggings',prof:'Leatherworking',m:[[8170,30],[15417,14],[15407,1],[14341,1]]}];
+
+/* ---------- Min portefølje: læser TSM's SavedVariables lokalt i browseren ---------- */
+const CUT=0.95; // AH tager 5 % af salgsprisen
+const REALM='Normal',FACTION='Horde';
+function luaStr(s){return s.replace(/\\(\d{1,3}|.)/g,(m,c)=>c==='n'?'\n':/^\d+$/.test(c)?String.fromCharCode(+c):c)}
+function baseId(s){const m=/^i:(\d+)/.exec(s);return m?+m[1]:null}
+function parseTSM(txt){
+  const csv={},realms=new Set();
+  for(const m of txt.matchAll(/\["r@([^@"]+)@internalData@(csvBuys|csvSales)"\]\s*=\s*"((?:[^"\\]|\\.)*)"/g)){
+    realms.add(m[1]);(csv[m[1]]??={})[m[2]]=luaStr(m[3]);
+  }
+  const realm=realms.has(REALM)?REALM:[...realms][0];
+  const rows=k=>{const s=csv[realm]?.[k];if(!s)return[];const L=s.split('\n'),h=L[0].split(',');
+    return L.slice(1).filter(Boolean).map(l=>{const v=l.split(','),o={};h.forEach((k,i)=>o[k]=v[i]);return o})};
+  const tx=[];
+  for(const [k,type] of [['csvBuys','b'],['csvSales','s']])for(const r of rows(k)){
+    const id=baseId(r.itemString);if(!id)continue;
+    tx.push([type,id,+r.quantity,+r.price,r.source,r.player,+r.time]);
+  }
+  tx.sort((a,b)=>a[6]-b[6]);
+  const inv={},chars={};
+  for(const m of txt.matchAll(/\["s@([^"@]+) - ([^"@]+) - ([^"@]+)@internalData@(bag|bank|mail|auction|reagentBank)Quantity"\]\s*=\s*\{([^}]*)\}/g)){
+    const [,ch,fac,rl,loc,body]=m;if(rl!==realm)continue;
+    chars[ch]=fac;
+    for(const e of body.matchAll(/\["([^"]+)"\]\s*=\s*(\d+)/g)){const id=baseId(e[1]);if(!id)continue;
+      ((inv[id]??={})[ch]??={})[loc]=(inv[id]?.[ch]?.[loc]||0)+ +e[2]}
+  }
+  const money={};
+  for(const m of txt.matchAll(/\["s@([^"@]+) - ([^"@]+) - ([^"@]+)@internalData@money"\]\s*=\s*(\d+)/g))if(m[3]===realm)money[m[1]]=+m[4];
+  return {realm,realms:[...realms],chars,inv,tx,money};
+}
+function nowPrice(id){const v=IT[id];if(!v)return null;const m=lastMin(id);if(m)return {p:m,reg:false};const r=v[3].length?v[3][v[3].length-1]:null;return r?{p:r,reg:true}:null}
+// FIFO pr. vare: AH-køb danner partier, salg bruger de ældste partier først.
+// Det, du stadig ejer, antages at være de nyeste køb. Overskud ud over købte stk. = farmet (ingen købspris).
+function analyse(D,charF){
+  const per={};
+  for(const t of D.tx){
+    const [type,id,q,p,src]=t,o=per[id]??={lots:[],rev:0,cost:0,farmRev:0,soldQ:0,boughtQ:0};
+    if(type==='b'){if(src!=='Auction'){o.vend=true;continue}o.lots.push([q,p]);o.boughtQ+=q;continue}
+    const net=src==='Auction'?CUT:1;let rem=q;o.soldQ+=q;
+    while(rem&&o.lots.length){const L=o.lots[0],k=Math.min(rem,L[0]);o.rev+=k*p*net;o.cost+=k*L[1];L[0]-=k;rem-=k;if(!L[0])o.lots.shift()}
+    if(rem)o.farmRev+=rem*p*net;
+  }
+  const hold=[];let hidden=0;
+  for(const [idS,byChar] of Object.entries(D.inv)){
+    const id=+idS;let H=0,tip=[];
+    for(const [ch,locs] of Object.entries(byChar)){if(charF&&ch!==charF)continue;const n=Object.values(locs).reduce((a,b)=>a+b,0);if(!n)continue;H+=n;
+      tip.push(`${ch}: `+Object.entries(locs).filter(e=>e[1]).map(([l,n])=>`${n} ${{bag:'taske',bank:'bank',mail:'post',auction:'på AH',reagentBank:'reagensbank'}[l]}`).join(', '))}
+    if(!H)continue;
+    const pr=nowPrice(id);if(!pr){hidden++;continue}
+    // købspris for beholdningen: de nyeste resterende partier (hele kontoen), fordelt på andelen i filteret
+    const o=per[id],lots=o?o.lots:[],totalH=Object.values(byChar).reduce((a,l)=>a+Object.values(l).reduce((x,y)=>x+y,0),0);
+    let need=Math.min(totalH,lots.reduce((a,l)=>a+l[0],0)),cq=0,cost=0;
+    for(let i=lots.length-1;i>=0&&need>0;i--){const k=Math.min(need,lots[i][0]);cq+=k;cost+=k*lots[i][1];need-=k}
+    const share=H/totalH;cq*=share;cost*=share;
+    hold.push({id,vend:!!o?.vend,H,cq,cost,p:pr.p,reg:pr.reg,val:H*pr.p*CUT,tip:tip.join('\n')});
+  }
+  hold.sort((a,b)=>b.val-a.val);
+  let rev=0,rcost=0,farmRev=0;for(const o of Object.values(per)){rev+=o.rev;rcost+=o.cost;farmRev+=o.farmRev}
+  return {hold,hidden,realized:rev-rcost,rev,rcost,farmRev};
+}
+const sign=c=>c>0?'pos':c<0?'neg':'';
+const gmoney=c=>(c<0?'−':c>0?'+':'')+money(Math.round(Math.abs(c)));
+let PF=store.get('pf',null),pfChar=store.get('pfChar','');
+function renderPf(){
+  const out=$('pf-out');
+  if(!PF){out.innerHTML='';$('pf-guide').open=true;return}
+  $('pf-guide').open=false;
+  const chars=Object.keys(PF.chars).sort();if(pfChar&&!chars.includes(pfChar))pfChar='';
+  const A=analyse(PF,pfChar);
+  const val=A.hold.reduce((a,h)=>a+h.val,0),bv=A.hold.reduce((a,h)=>a+(h.H?h.val*h.cq/h.H:0),0),cost=A.hold.reduce((a,h)=>a+h.cost,0),unr=bv-cost,farmV=val-bv;
+  const gold=Object.entries(PF.money).filter(([c])=>!pfChar||c===pfChar).reduce((a,[,v])=>a+v,0);
+  // værdihistorik (kun for "alle karakterer"): et punkt pr. ny pris-snapshot eller ny import
+  let hist=store.get('pfHist',[]);
+  if(!pfChar){const key=TS[TS.length-1]+'|'+PF.fileTime,last=hist[hist.length-1];
+    if(!last||last.k!==key){hist.push({k:key,t:local(TS[TS.length-1]).getTime(),val:Math.round(val),cost:Math.round(cost)});hist=hist.slice(-500);store.set('pfHist',hist)}}
+  // salgsforslag: pris nu mindst 25 % over 7-dages median, beholdning for 1g+ og varen sælger 10+ om dagen
+  for(const h of A.hold){const s=series(h.id),end=local(TS[TS.length-1]).getTime(),w=s.mins.filter((m,i)=>m!=null&&local(TS[s.from+i]).getTime()>=end-7*864e5),md=median(w);
+    if(md&&!h.reg&&h.p>=md*1.25&&w.length>=24&&h.val>=1e4&&IT[h.id][5]>=10)h.sell=(h.p/md-1)*100}
+  const fac=new Set(Object.values(PF.chars));
+  const warn=PF.realm!==REALM?`<div class="err" style="margin-bottom:12px">Filen har ingen data for realm "${REALM}" (fundet: ${PF.realms.join(', ')||'ingen'}). Priserne her gælder Normal-Horde, så tallene passer ikke.</div>`
+    :(!fac.has(FACTION)&&fac.size?`<div class="err" style="margin-bottom:12px">Ingen Horde-karakterer fundet. Priserne her gælder Normal-Horde.</div>`:'');
+  const trades=PF.tx.filter(t=>t[4]==='Auction'&&(!pfChar||t[5]===pfChar)).slice(-25).reverse();
+  out.innerHTML=warn+`
+  <div class="pfbar">
+    <span class="note" style="margin:0">Importeret ${new Date(PF.saved).toLocaleString('da-DK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})} · fil gemt af TSM ${new Date(PF.fileTime).toLocaleString('da-DK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}</span>
+    <span style="display:flex;gap:6px"><select id="pf-char"><option value="">Alle karakterer</option>${chars.map(c=>`<option ${c===pfChar?'selected':''}>${c}</option>`).join('')}</select><button class="lnk" id="pf-clear">Glem data</button></span>
+  </div>
+  <div class="cards">
+    <div class="card" title="Antal × laveste udbud nu (regionspris hvis intet opslag), minus 5 % AH cut"><span>Beholdningsværdi (efter cut)</span><b>${money(Math.round(val))}</b></div>
+    <div class="card" title="Hvad du gav for de stk. du stadig har, købt på AH"><span>Købspris for beholdning</span><b>${money(Math.round(cost))}</b></div>
+    <div class="card" title="Værdi efter 5 % cut minus købspris, kun for varer købt på AH"><span>Urealiseret gevinst</span><b class="${sign(unr)}">${gmoney(unr)}</b>${cost?`<span>${(unr/cost*100).toFixed(0)} % af købspris</span>`:''}</div>
+    <div class="card" title="Salg af varer du har købt på AH: salgspris efter 5 % cut minus købspris (FIFO)"><span>Realiseret gevinst</span><b class="${sign(A.realized)}">${gmoney(A.realized)}</b><span>${money(Math.round(A.rev))} solgt</span></div>
+    <div class="card" title="Værdi af beholdning uden AH-køb bag (farmet, droppet, craftet), efter 5 % cut"><span>Farmet beholdning</span><b>${money(Math.round(farmV))}</b></div>
+    <div class="card"><span>Guld på karakterer</span><b>${money(gold)}</b></div>
+  </div>
+  ${!pfChar&&hist.length>=2?`<h2 style="font-size:15px;font-weight:500;color:var(--sub);margin:20px 0 6px">Værdi over tid</h2><div class="mini"><canvas id="pf-ch"></canvas></div><p class="note" style="margin-top:0">Gemmes i din browser, hver gang du åbner porteføljen efter nye priser eller en ny import.</p>`
+    :(!pfChar?'<p class="note">Værdi over tid: grafen begynder, når du åbner porteføljen igen efter næste prisopdatering.</p>':'')}
+  <h2 style="font-size:15px;font-weight:500;color:var(--sub);margin:20px 0 10px">Beholdning</h2>
+  ${A.hold.length?`<table class="tbl"><thead><tr><th>Vare</th><th>Antal</th><th class="hm6">Gns. købspris</th><th class="hm6">Pris nu</th><th>Værdi</th><th>Urealiseret</th></tr></thead><tbody>${A.hold.map(h=>{
+    const v=IT[h.id],bought=h.cq>0.5,u=bought?h.cq*h.p*CUT-h.cost:null,avg=bought?h.cost/h.cq:null;
+    return `<tr data-id="${h.id}" title="${h.tip}"><td class="q${v[1]??1}">${v[0]||'Item '+h.id}${h.sell?`<span class="badge" title="Laveste udbud er ${h.sell.toFixed(0)} % over medianen de seneste 7 dage">Sælg? +${h.sell.toFixed(0)} %</span>`:''}</td><td>${h.H.toLocaleString('da-DK')}${bought&&h.cq<h.H-0.5?`<br><small>${Math.round(h.cq)} købt</small>`:''}</td>
+      <td class="hm6">${bought?money(Math.round(avg)):`<small>${h.vend?'vendorkøb':'farmet'}</small>`}</td><td class="hm6">${money(h.p)}${h.reg?'<small>*</small>':''}</td><td>${money(Math.round(h.val))}</td>
+      <td class="${bought?sign(u):''}">${bought?gmoney(u)+`<br><small>${(u/h.cost*100).toFixed(0)} %</small>`:'–'}</td></tr>`}).join('')}</tbody></table>
+  <p class="note">Værdi og urealiseret gevinst er efter 5 % AH cut. Klik på en vare for prisgrafen, og hold musen over den for at se fordeling på karakterer.${A.hold.some(h=>h.reg)?' * = intet opslag lige nu, regionsprisen er brugt.':''}${A.hidden?` ${A.hidden} varer uden markedspris (soulbound, quest-ting osv.) er skjult.`:''}</p>`
+  :'<p class="empty">Ingen handlede varer i beholdningen.</p>'}
+  <h2 style="font-size:15px;font-weight:500;color:var(--sub);margin:24px 0 10px">Seneste AH-handler</h2>
+  ${trades.length?`<table class="tbl"><thead><tr><th>Vare</th><th class="hm6">Tid</th><th>Type</th><th>Antal</th><th>Stk.-pris</th><th class="hm6">Karakter</th></tr></thead><tbody>${trades.map(t=>{const v=IT[t[1]];
+    return `<tr data-id="${t[1]}"><td class="q${v?.[1]??1}">${v?.[0]||'Item '+t[1]}</td><td class="hm6">${new Date(t[6]*1000).toLocaleString('da-DK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${t[0]==='b'?'Køb':'<span class="pos">Salg</span>'}</td><td>${t[2]}</td><td>${money(t[3])}</td><td class="hm6">${t[5]}</td></tr>`}).join('')}</tbody></table>
+  <p class="note">Salgspriser er før AH cut, som TSM gemmer dem.</p>`
+  :'<p class="empty">Ingen AH-handler i filen endnu.</p>'}`;
+  if($('pf-ch')&&window.Chart){const css=getComputedStyle(document.documentElement),blue=css.getPropertyValue('--blue').trim(),muted=css.getPropertyValue('--muted').trim(),grid=css.getPropertyValue('--grid').trim();
+    if(window.pfChart)pfChart.destroy();
+    window.pfChart=new Chart($('pf-ch'),{type:'line',data:{labels:hist.map(x=>new Date(x.t).toLocaleString('da-DK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})),datasets:[
+      {label:'Værdi efter cut',data:hist.map(x=>x.val/1e4),borderColor:blue,backgroundColor:blue+'1a',fill:true,borderWidth:2,pointRadius:hist.length<30?2:0,tension:.2},
+      {label:'Købspris',data:hist.map(x=>x.cost/1e4),borderColor:muted,borderDash:[5,4],borderWidth:1.5,pointRadius:0}]},
+      options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${money(Math.round(c.parsed.y*1e4))}`}}},
+        scales:{x:{grid:{display:false},ticks:{color:muted,maxRotation:0,autoSkip:true,maxTicksLimit:6}},y:{beginAtZero:true,grid:{color:grid},ticks:{color:muted,callback:v=>(+v).toLocaleString('da-DK')+'g'}}}}})}
+  $('pf-char').onchange=e=>{pfChar=e.target.value;store.set('pfChar',pfChar);renderPf()};
+  $('pf-clear').onclick=()=>{if(!confirm('Fjern dine importerede TSM-data fra denne browser?'))return;PF=null;try{localStorage.removeItem('pf')}catch{}renderPf()};
+  out.querySelectorAll('tr[data-id]').forEach(r=>r.onclick=()=>{if(IT[r.dataset.id])open(+r.dataset.id)});
+}
+function loadFile(f){
+  if(!f)return;$('pf-drop-t').textContent='Læser '+f.name+'…';
+  f.text().then(txt=>{
+    const D=parseTSM(txt);
+    if(!D.tx.length&&!Object.keys(D.inv).length)throw new Error('Fandt ingen TSM-handler eller beholdning i filen. Er det TradeSkillMaster.lua fra SavedVariables?');
+    D.saved=Date.now();D.fileTime=f.lastModified;PF=D;store.set('pf',D);
+    $('pf-drop-t').innerHTML='Indlæst ✓ Træk en nyere fil herned for at opdatere';renderPf();
+  }).catch(e=>{$('pf-drop-t').innerHTML='<span class="neg">'+(e.message||'Kunne ikke læse filen')+'</span>'});
+}
+$('pf-file').addEventListener('change',e=>loadFile(e.target.files[0]));
+const dz=$('pf-drop');
+['dragenter','dragover'].forEach(k=>dz.addEventListener(k,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(k=>dz.addEventListener(k,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+$('back').addEventListener('click',showOverview);
+
+function open(id,d){
+  const v=IT[id]; if(!v) return;
+  if(d!=null&&[0,1,3,7].includes(d)){days=d;[...$('range').querySelectorAll('button[data-d]')].forEach(x=>x.classList.toggle('on',+x.dataset.d===d))}
+  $('res').style.display='none'; $('q').value='';
+  const from=Math.min(v[2][0],v[3].length?v[3][0]:Infinity);
+  cur={id,name:v[0]||'Item '+id,q:v[1],from,mins:expand(v[2],from,true),reg:expand(v[3],from,false),n:v[4],sold:v[5]};
+  history.replaceState(null,'','#'+id);
+  const rec=store.get('recent',[]).filter(r=>r[0]!==id); rec.unshift([id,cur.name]); store.set('recent',rec.slice(0,12));
+  setTab('prices');$('overview').style.display='none';
+  $('name').textContent=cur.name; $('name').className='q'+(cur.q??1);
+  $('wh').href='https://www.wowhead.com/forever/item='+id;
+  $('view').style.display='block';
+  draw();
+  heat('hp',cur.mins,money);
+  if(v[6]){$('hq-box').style.display='';heat('hq',expand(v[6],from,false),x=>Math.round(x)+' opslag')}
+  else $('hq-box').style.display='none';
+  insights();alarmUI();
+}
+
+/* ---------- Varesiden: døgnrytme, udsving, alarm, deling ---------- */
+function byDay(){ // [{day, vals:[{h,v}]}] i dansk tid
+  const m=new Map();
+  cur.mins.forEach((v,i)=>{if(v==null)return;const d=local(TS[cur.from+i]),k=d.toDateString();if(!m.has(k))m.set(k,{t:d.getTime(),vals:[]});m.get(k).vals.push({h:d.getHours(),v})});
+  return [...m.values()];
+}
+function insights(){
+  const D=byDay();
+  // udsving: (dagens max - min) / dagens median, median over de seneste 7 dage med nok data
+  const sw=D.slice(-7).filter(d=>d.vals.length>=6).map(d=>{const a=d.vals.map(x=>x.v);return (Math.max(...a)-Math.min(...a))/median(a)});
+  $('m-vol').textContent=sw.length>=2?Math.round(median(sw)*100)+' %':'–';
+  // døgnrytme: pris i forhold til dagens median, gennemsnit pr. time, bedste/værste 3-timers vindue
+  const full=D.filter(d=>d.vals.length>=12);let txt='';
+  if(full.length>=3){
+    const s=Array(24).fill(0),n=Array(24).fill(0);
+    full.forEach(d=>{const md=median(d.vals.map(x=>x.v));d.vals.forEach(x=>{s[x.h]+=x.v/md;n[x.h]++})});
+    if(n.filter(Boolean).length>=20){
+      const avg=s.map((x,h)=>n[h]?x/n[h]:null),win=h=>{const a=[0,1,2].map(k=>avg[(h+k)%24]).filter(x=>x!=null);return a.length?a.reduce((p,q)=>p+q,0)/a.length:null};
+      let lo=0,hi=0;for(let h=0;h<24;h++){if(win(h)!=null&&win(h)<win(lo))lo=h;if(win(h)!=null&&win(h)>win(hi))hi=h}
+      const f=h=>String(h).padStart(2,'0'),rng=h=>`kl. ${f(h)}–${f((h+3)%24)}`,pc=x=>((x-1)*100).toFixed(0);
+      if(win(hi)-win(lo)>=0.04)txt=`⏱ Typisk <b>billigst ${rng(lo)}</b> (${pc(win(lo))} %) og <b>dyrest ${rng(hi)}</b> (+${pc(win(hi))} %) i forhold til dagens median. Baseret på ${full.length} dage, dansk tid.`;
+      else txt=`⏱ Ingen tydelig døgnrytme. Prisen svinger under 4 % over døgnet (${full.length} dage).`;
+    }
+  }
+  $('besttime').innerHTML=txt;$('besttime').style.display=txt?'':'none';
+}
+function alarmUI(){
+  const t=WATCH[cur.id],now=lastMin(cur.id);
+  $('al-in').value=t?String(+(t/1e4).toFixed(4)).replace('.',','):'';$('al-del').style.display=t?'':'none';
+  $('al-st').innerHTML=t?(now&&now<=t?'<span class="pos">✓ Under din målpris nu</span>':'Aktiv · vises på overblikket'):'';
+}
+$('al-set').onclick=()=>{const g=parseFloat($('al-in').value.replace(',','.'));if(!(g>0)){$('al-st').textContent='Skriv en pris i guld, fx 1,5';return}
+  WATCH[cur.id]=Math.round(g*1e4);store.set('watch',WATCH);alarmUI()};
+$('al-in').addEventListener('keydown',e=>{if(e.key==='Enter')$('al-set').click()});
+$('al-del').onclick=()=>{delete WATCH[cur.id];store.set('watch',WATCH);alarmUI()};
+$('share').onclick=()=>{const url=location.href;(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>{$('share').textContent='Kopieret ✓';setTimeout(()=>$('share').textContent='Kopiér link',1500)},()=>prompt('Kopiér linket:',url))};
+
+const DAYS=['Man','Tir','Ons','Tor','Fre','Lør','Søn'];
+function heat(el,vals,fmt){
+  const sum=Array.from({length:7},()=>Array(24).fill(0)),num=Array.from({length:7},()=>Array(24).fill(0));
+  vals.forEach((v,i)=>{if(v==null)return;const d=local(TS[cur.from+i]),wd=(d.getDay()+6)%7,h=d.getHours();sum[wd][h]+=v;num[wd][h]++});
+  const avg=sum.map((r,a)=>r.map((s,b)=>num[a][b]?s/num[a][b]:null)),all=avg.flat().filter(x=>x!=null);
+  const lo=Math.min(...all),hi=Math.max(...all),blue=getComputedStyle(document.documentElement).getPropertyValue('--blue').trim();
+  const rgb=[1,3,5].map(i=>parseInt(blue.slice(i,i+2),16)).join(',');
+  const col=v=>`rgba(${rgb},${(0.12+0.88*((v-lo)/((hi-lo)||1))).toFixed(2)})`;
+  let html='<div></div>'+Array.from({length:24},(_,h)=>`<div class="hd">${h%3===0?String(h).padStart(2,'0'):''}</div>`).join('');
+  avg.forEach((r,a)=>{html+=`<div>${DAYS[a]}</div>`+r.map((v,h)=>v==null?`<div class="c" title="${DAYS[a]} kl. ${h}: ingen data"></div>`:`<div style="background:${col(v)}" title="${DAYS[a]} kl. ${String(h).padStart(2,'0')}: ${fmt(Math.round(v))} (${num[a][h]} snapshots)"></div>`).join('')});
+  $(el).innerHTML=html;
+  $(el+'-s').innerHTML=all.length?`${fmt(Math.round(lo))}<span class="g" style="background:linear-gradient(90deg,rgba(${rgb},.12),rgba(${rgb},1))"></span>${fmt(Math.round(hi))}`:'';
+}
+
+function draw(){
+  if(!cur) return;
+  let idx=[...cur.mins.keys()];
+  if(days){const end=local(TS[TS.length-1]).getTime();idx=idx.filter(i=>local(TS[cur.from+i]).getTime()>=end-days*864e5)}
+  const mins=idx.map(i=>cur.mins[i]), reg=idx.map(i=>cur.reg[i]), labels=idx.map(i=>fmtT(TS[cur.from+i]));
+  const seen=mins.filter(x=>x!=null), first=seen[0], now=cur.mins[cur.mins.length-1];
+  $('m-now').textContent=now?money(now):'Ingen opslag';
+  $('m-reg').textContent=money(cur.reg[cur.reg.length-1]);
+  $('m-n').textContent=cur.n;
+  $('m-sold').textContent=cur.sold.toLocaleString('da-DK');
+  // 24 t og 7 d: præcis samme beregning som vinderlisten. 3 d og Alt: første døgn mod sidste døgn.
+  let p=null;
+  if(PERIODS[days]){const r=moverPct({from:cur.from,mins:cur.mins},days);if(r)p=r.pct}
+  else{
+    const W=24*36e5,tm=idx.map(i=>local(TS[cur.from+i]).getTime()),t0=tm[0],t1=tm[tm.length-1];
+    const mStart=median(mins.filter((m,k)=>m!=null&&tm[k]<=t0+W)),mEnd=median(mins.filter((m,k)=>m!=null&&tm[k]>=t1-W));
+    if(mStart&&mEnd&&now&&t1-t0>W)p=(Math.min(mEnd,now)/mStart-1)*100;
+  }
+  if(p!=null){$('m-chg').textContent=(p>0?'+':'')+p.toFixed(0)+' %';$('m-chg').style.color=p>0?'#0ca30c':p<0?'#d03b3b':''}
+  else{$('m-chg').textContent='–';$('m-chg').style.color=''}
+  const max=Math.max(1,...seen,...reg.filter(x=>x!=null)),[u,div]=unitFor(max);
+  const css=getComputedStyle(document.documentElement),blue=css.getPropertyValue('--blue').trim(),muted=css.getPropertyValue('--muted').trim(),grid=css.getPropertyValue('--grid').trim();
+  history.replaceState(null,'','#'+cur.id+(days?'-'+days:''));
+  // egne AH-handler fra importeret TSM-fil, placeret ved nærmeste snapshot
+  const tm=idx.map(i=>local(TS[cur.from+i]).getTime()),buyP=Array(idx.length).fill(null),sellP=Array(idx.length).fill(null),trTip={};
+  let nTr=0;
+  if(PF)for(const t of PF.tx){if(t[1]!==cur.id||t[4]!=='Auction')continue;const ms=t[6]*1000;if(!tm.length||ms<tm[0]-3*36e5||ms>tm[tm.length-1]+3*36e5)continue;
+    let k=0;for(let j=1;j<tm.length;j++)if(Math.abs(tm[j]-ms)<Math.abs(tm[k]-ms))k=j;
+    const arr=t[0]==='b'?buyP:sellP;arr[k]=t[3]/div;(trTip[k]??=[]).push(`${t[0]==='b'?'Du købte':'Du solgte'} ${t[2]} stk. à ${money(t[3])} (${t[5]})`);nTr++}
+  $('lg-tr').style.display=nTr?'':'none';
+  if(chart) chart.destroy();
+  if(!window.Chart){$('note').textContent='Grafbiblioteket kunne ikke hentes (kræver internet).';return}
+  chart=new Chart($('c'),{type:'line',data:{labels,datasets:[
+    {label:'Dine køb',data:buyP,showLine:false,pointStyle:'triangle',pointRadius:7,pointHoverRadius:8,backgroundColor:'#e08a1e',borderColor:'#e08a1e'},
+    {label:'Dine salg',data:sellP,showLine:false,pointStyle:'triangle',rotation:180,pointRadius:7,pointHoverRadius:8,backgroundColor:'#0ca30c',borderColor:'#0ca30c'},
+    {label:'Laveste udbud',data:mins.map(x=>x==null?null:x/div),borderColor:blue,backgroundColor:blue+'1a',fill:!logScale,borderWidth:2,pointRadius:labels.length<40?2:0,pointHoverRadius:4,tension:.2,spanGaps:false},
+    {label:'Regionspris',data:reg.map(x=>x==null?null:x/div),borderColor:muted,borderDash:[5,4],borderWidth:1.5,pointRadius:0,pointHoverRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{filter:c=>c.raw!=null,callbacks:{label:c=>c.datasetIndex<2?trTip[c.dataIndex].filter(s=>s.startsWith(c.datasetIndex?'Du solgte':'Du købte')):`${c.dataset.label}: ${money(Math.round(c.parsed.y*div))}`}}},
+      scales:{x:{grid:{display:false},ticks:{color:muted,maxRotation:0,autoSkip:true,maxTicksLimit:8}},
+        y:{type:logScale?'logarithmic':'linear',beginAtZero:!logScale,grid:{color:grid},ticks:{color:muted,callback:v=>(+v).toLocaleString('da-DK',{maximumFractionDigits:2})+u}}}}});
+  $('note').textContent=`${labels.length} snapshots · tider i dansk tid · brud i linjen = ingen opslag på AH · huller i tid = PC eller TSM-app slukket`;
+}
+$('range').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.id==='log'){logScale=!logScale;b.classList.toggle('on',logScale)}
+  else{days=+b.dataset.d;[...$('range').querySelectorAll('button[data-d]')].forEach(x=>x.classList.toggle('on',x===b))}
+  draw();
+});
+const hm=/^#(\d+)(?:-(\d+))?$/.exec(location.hash);
+if(location.hash==='#portefolje')showTab('pf'); else if(location.hash==='#beregnere')showTab('calc'); else if(hm&&IT[hm[1]]) open(+hm[1],hm[2]!=null?+hm[2]:null); else showOverview();
+</script>
+</body>
+</html>
